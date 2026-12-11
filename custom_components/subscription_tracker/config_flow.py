@@ -32,6 +32,7 @@ from .const import (
     CONF_CURRENCY,
     CONF_CUSTOM_ICON,
     CONF_CUSTOM_NAME,
+    CONF_END_DATE,
     CONF_EXPIRING_SOON_DAYS,
     CONF_HUB,
     CONF_NOTES,
@@ -103,6 +104,10 @@ def _build_schema(defaults: dict[str, Any] | None = None, *, is_options: bool = 
 
     if is_options:
         schema[vol.Optional(CONF_PAUSED, default=d.get(CONF_PAUSED, False))] = BooleanSelector()
+        # Cancellation: last paid day; clearing the field undoes it.
+        schema[
+            vol.Optional(CONF_END_DATE, description={"suggested_value": d.get(CONF_END_DATE) or None})
+        ] = DateSelector()
 
     return vol.Schema(schema)
 

@@ -6,7 +6,7 @@ The user interface of the integration is currently in Italian and English.
 
 ## Data entered by the user
 
-Service name (with pre-mapped icon and color), plan/tier, cost per cycle, billing cycle, next renewal date, first subscription date, number of people sharing the account, category, payment method (text note), free notes, "paused" flag.
+Service name (with pre-mapped icon and color), plan/tier, cost per cycle, billing cycle, next renewal date, first subscription date, number of people sharing the account, category, payment method (text note), free notes, "paused" flag, cancellation date (options).
 
 ## Automatically derived data
 
@@ -16,7 +16,7 @@ Each subscription creates a sensor with **state = days until renewal** and these
 |---|---|
 | `monthly_cost` / `yearly_cost` | Normalized cost, so yearly plans are comparable with monthly ones |
 | `cost_per_person` | Cost divided by the number of people sharing, or the cost itself if you flagged it as your own share (`cost_is_my_share`, since 0.4.0: for plans held by someone else, where you pay only your quota) |
-| `status` | `active` / `expiring_soon` / `paused` |
+| `status` | `active` / `expiring_soon` / `paused` / `cancelled` / `ended` |
 | `subscribed_days` | For how many days you have been a customer |
 | `price_history` | List of `{date, price}` |
 | `price_change_total` / `price_change_pct` / `price_changes_count` | Change compared to the first known price |
@@ -39,6 +39,8 @@ If you delete the "Subscription summary" entry while subscriptions still exist, 
 **Mixed currencies.** There is no exchange-rate conversion: totals only sum the subscriptions in the prevailing currency; `mixed_currency` and `other_currency_count` report the excluded ones.
 
 **Automatic renewal.** The renewal date you enter is an anchor: the sensor computes the next renewal by itself by adding whole cycles, without writing anything to the configuration. To stop the count use "paused".
+
+**Cancellation.** When you cancel a subscription, open its options and set "Cancelled: active until" to the last paid day. It leaves the totals and the timeline at once; the card shows it at the bottom as "cancelled · until …" and hides it after that day. The entry stays, with its price history, until you delete it; clear the date to undo.
 
 ## Dashboard card
 
@@ -112,7 +114,7 @@ The box at the bottom is an observation, not a data point, chosen in priority or
 
 If none of the conditions applies, the box is not shown.
 
-Sorting is by urgency: subscriptions with fewer days to renewal come first, paused ones always last.
+Sorting is by urgency: subscriptions with fewer days to renewal come first, paused and cancelled ones always last.
 
 The card text and number/date formatting are currently in Italian (`it-IT`).
 

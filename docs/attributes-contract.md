@@ -28,8 +28,9 @@ State: days until the next renewal (integer, never negative if the date is valid
 | `shared_count` | int | People sharing (≥ 1) |
 | `cost_per_person` | float | `cost / shared_count`; equal to `cost` when `cost_is_my_share` is `true` |
 | `cost_is_my_share` | bool | `true` when the user entered, as `cost`, only their own share (they pay another person who holds the subscription). Totals always count `cost` as entered; `shared_count` and this flag only affect `cost_per_person` (since 0.4.0) |
-| `status` | str | `active`, `expiring_soon`, `paused`. `expired` is reserved and is not produced |
+| `status` | str | `active`, `expiring_soon`, `paused`, `cancelled` (end date set, today ≤ `end_date`), `ended` (after `end_date`). `cancelled` and `ended` since 0.6.0; a cancellation wins over the pause flag. `expired` is reserved and is not produced |
 | `paused` | bool | |
+| `end_date` | str (ISO) \| null | Last paid day of a cancelled subscription; `null` if not cancelled (since 0.6.0) |
 | `notes` | str \| null | Free text: do not enter personal data, it ends up in the recorder |
 | `price_history` | list | `[{date, price}]` sorted by date |
 | `subscribed_since`, `subscribed_days` | str (ISO), int | Only if "Customer since" is set |
@@ -37,9 +38,11 @@ State: days until the next renewal (integer, never negative if the date is valid
 
 **Automatic renewal.** The date entered by the user is an anchor: `next_renewal` is the first date equal to or after today obtained by adding whole cycles to the anchor (it always starts from the anchor, so a monthly renewal on January 31 falls on February 28 and goes back to March 31). Nothing is written to the configuration. To stop the count use "paused".
 
+**Cancellation** (since 0.6.0). Setting `end_date` in the options marks the subscription as cancelled: it leaves totals, budget, `expiring`, `upcoming`, `active_count` and `paused_count` at once, `next_renewal` is `null` and the state is the number of days to `end_date` (`unknown` after it). From the day after `end_date` the status is `ended`; cards should hide ended subscriptions. The entry stays, with its price history, until the user deletes it. Clearing the date undoes the cancellation.
+
 ## Summary sensor (`sensor.subscriptions_total`)
 
-Owned by the "Subscription summary" entry (hub), created automatically. State: total monthly cost of the non-paused subscriptions, in the prevailing currency.
+Owned by the "Subscription summary" entry (hub), created automatically. State: total monthly cost of the subscriptions that are neither paused nor cancelled, in the prevailing currency.
 
 | Attribute | Type | Notes |
 |---|---|---|

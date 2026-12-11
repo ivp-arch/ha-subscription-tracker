@@ -33,6 +33,7 @@ from .const import (
     CONF_CURRENCY,
     CONF_CUSTOM_ICON,
     CONF_CUSTOM_NAME,
+    CONF_END_DATE,
     CONF_EXPIRING_SOON_DAYS,
     CONF_HUB,
     CONF_NOTES,
@@ -145,13 +146,27 @@ class SubscriptionSensor(SensorEntity):
     def _anchor(self) -> date | None:
         return parse_date(self._data.get(CONF_RENEWAL_DATE))
 
+    def _end_date(self) -> date | None:
+        """Last paid day of a cancelled subscription; None if not cancelled."""
+        return parse_date(self._data.get(CONF_END_DATE))
+
     def _renewal(self) -> date | None:
-        """Effective next renewal: the entered date advances by itself, one cycle at a time."""
+        """Effective next renewal: the entered date advances by itself, one cycle at a time.
+
+        A cancelled subscription does not renew.
+        """
+        if self._end_date() is not None:
+            return None
         return next_renewal(
             self._anchor(), self._data.get(CONF_BILLING_CYCLE), dt_util.now().date()
         )
 
     def _days_remaining(self) -> int | None:
+        """Days to the next renewal, or to the end date of a cancelled subscription."""
+        end = self._end_date()
+        if end is not None:
+            days = (end - dt_util.now().date()).days
+            return days if days >= 0 else None
         renewal = self._renewal()
         if renewal is None:
             return None
@@ -159,7 +174,13 @@ class SubscriptionSensor(SensorEntity):
 
     def _status(self) -> str:
         threshold = int(self._data.get(CONF_EXPIRING_SOON_DAYS) or DEFAULT_EXPIRING_SOON_DAYS)
-        return subscription_status(self._is_paused(), self._days_remaining(), threshold)
+        return subscription_status(
+            self._is_paused(),
+            self._days_remaining(),
+            threshold,
+            self._end_date(),
+            dt_util.now().date(),
+        )
 
     def _price_history(self) -> list[dict]:
         return sorted(
@@ -180,6 +201,7 @@ class SubscriptionSensor(SensorEntity):
         since = parse_date(self._data.get(CONF_SUBSCRIBED_SINCE))
         renewal = self._renewal()
         anchor = self._anchor()
+        end = self._end_date()
 
         attrs = {
             "contract_version": CONTRACT_VERSION,
@@ -201,6 +223,7 @@ class SubscriptionSensor(SensorEntity):
             "cost_is_my_share": my_share,
             "status": self._status(),
             "paused": self._is_paused(),
+            "end_date": end.isoformat() if end else None,
             "notes": self._data.get(CONF_NOTES) or None,
             "price_history": history,
         }
@@ -312,6 +335,7 @@ class SubscriptionSummarySensor(SensorEntity):
                     "cycle": data.get(CONF_BILLING_CYCLE),
                     "anchor": parse_date(data.get(CONF_RENEWAL_DATE)),
                     "paused": bool(data.get(CONF_PAUSED) or entry.options.get(CONF_PAUSED)),
+                    "end_date": parse_date(data.get(CONF_END_DATE)),
                     "threshold": int(
                         data.get(CONF_EXPIRING_SOON_DAYS) or DEFAULT_EXPIRING_SOON_DAYS
                     ),

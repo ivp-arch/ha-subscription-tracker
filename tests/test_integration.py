@@ -222,3 +222,57 @@ async def test_options_flow_can_set_and_clear_cost_is_my_share(hass):
         at = hass.states.get("sensor.netflix").attributes
         assert at["cost_is_my_share"] is flag
         assert at["cost_per_person"] == (10.0 if flag else 5.0)
+
+
+async def test_cancelled_subscription_counts_down_to_its_end_date(hass):
+    a = _sub("apple_tv_plus", "Apple TV+", cost=9.99, days=3,
+             end_date=(_today() + timedelta(days=12)).isoformat())
+    b = _sub("netflix", "Netflix", cost=14.99, days=10)
+    await _setup(hass, a, b)
+    st = hass.states.get("sensor.apple_tv")
+    assert st.state == "12"
+    assert st.attributes["status"] == "cancelled"
+    assert st.attributes["end_date"] == (_today() + timedelta(days=12)).isoformat()
+    assert st.attributes["next_renewal"] is None
+    summary = hass.states.get(SUMMARY)
+    assert summary.state == "14.99"
+    assert [u["display_name"] for u in summary.attributes["upcoming"]] == ["Netflix"]
+    assert summary.attributes["active_count"] == 1 and summary.attributes["paused_count"] == 0
+
+
+async def test_subscription_past_its_end_date_is_ended(hass):
+    a = _sub("apple_tv_plus", "Apple TV+", end_date=(_today() - timedelta(days=1)).isoformat(),
+             paused=True)
+    await _setup(hass, a)
+    st = hass.states.get("sensor.apple_tv")
+    assert st.state == "unknown"
+    assert st.attributes["status"] == "ended"
+    assert hass.states.get(SUMMARY).state == "0.0"
+    assert hass.states.get(SUMMARY).attributes["paused_count"] == 0
+
+
+async def test_active_subscription_has_no_end_date(hass):
+    await _setup(hass, _sub("netflix", "Netflix"))
+    assert hass.states.get("sensor.netflix").attributes["end_date"] is None
+
+
+async def test_options_flow_can_set_and_clear_end_date(hass):
+    a = _sub("netflix", "Netflix")
+    await _setup(hass, a)
+    base = {"service": "netflix", "cost": 10.0, "currency": "EUR", "billing_cycle": "monthly",
+            "renewal_date": _today().isoformat()}
+    end = (_today() + timedelta(days=5)).isoformat()
+    r = await hass.config_entries.options.async_init(a.entry_id)
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {**base, "end_date": end})
+    assert r["type"] == FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    at = hass.states.get("sensor.netflix").attributes
+    assert at["status"] == "cancelled" and at["end_date"] == end
+    assert len(at["price_history"]) == 1  # the edit keeps the price history
+
+    r = await hass.config_entries.options.async_init(a.entry_id)
+    r = await hass.config_entries.options.async_configure(r["flow_id"], base)  # date cleared
+    assert r["type"] == FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    at = hass.states.get("sensor.netflix").attributes
+    assert at["status"] != "cancelled" and at["end_date"] is None

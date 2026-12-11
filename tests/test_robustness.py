@@ -265,3 +265,19 @@ async def test_price_history_service_survives_an_edit(hass):
     await hass.config_entries.options.async_configure(r["flow_id"], _form("netflix", cost=10.0))
     await hass.async_block_till_done()
     assert any(h["date"] == "2026-06-01" for h in hass.states.get("sensor.netflix").attributes["price_history"])
+
+
+async def test_cancelled_subscription_ends_after_the_last_midnight(hass, freezer):
+    await hass.config.async_set_time_zone("Europe/Rome")
+    freezer.move_to(datetime(2026, 12, 21, 22, 59, 30, tzinfo=UTC))  # 23:59:30 on 21 Dec
+    a = _sub("apple_tv_plus", "Apple TV+", renewal="2026-12-05", end_date="2026-12-22")
+    await _setup(hass, a)
+    assert hass.states.get("sensor.apple_tv").attributes["status"] == "cancelled"
+    assert hass.states.get("sensor.apple_tv").state == "1"
+
+    await _tick(hass, freezer, datetime(2026, 12, 21, 23, 0, 5, tzinfo=UTC))  # 22 Dec
+    assert hass.states.get("sensor.apple_tv").attributes["status"] == "cancelled"
+    assert hass.states.get("sensor.apple_tv").state == "0"
+
+    await _tick(hass, freezer, datetime(2026, 12, 22, 23, 0, 5, tzinfo=UTC))  # 23 Dec
+    assert hass.states.get("sensor.apple_tv").attributes["status"] == "ended"

@@ -49,7 +49,8 @@
           "payment_note": "Payment method (note, e.g. 'Personal card')",
           "expiring_soon_days": "Days of notice for 'expiring soon'",
           "notes": "Notes",
-          "paused": "Subscription paused"
+          "paused": "Subscription paused",
+          "end_date": "Cancelled: active until (empty = not cancelled)"
         }
       },
       "hub": {

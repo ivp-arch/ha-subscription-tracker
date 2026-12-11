@@ -8,9 +8,9 @@ T = date(2026, 11, 9)
 
 
 def sub(name="A", cost=10.0, cur="EUR", cycle="monthly", anchor=date(2026, 11, 20),
-        paused=False, cat="video", thr=7):
+        paused=False, cat="video", thr=7, end_date=None):
     return dict(name=name, service=name.lower(), category=cat, cost=cost, currency=cur,
-                cycle=cycle, anchor=anchor, paused=paused, threshold=thr)
+                cycle=cycle, anchor=anchor, paused=paused, threshold=thr, end_date=end_date)
 
 
 def test_add_months_clamps():
@@ -112,3 +112,26 @@ def test_summary_empty():
 def test_monthly_cost():
     assert monthly_cost(120, "yearly") == 10.0 and monthly_cost(30, "quarterly") == 10.0
     assert monthly_cost(60, "semiannual") == 10.0 and monthly_cost(59.94, "semiannual") == 9.99
+
+
+def test_status_cancelled_until_end_date_then_ended():
+    assert subscription_status(False, 3, 7, end_date=date(2026, 11, 20), today=T) == "cancelled"
+    assert subscription_status(False, 3, 7, end_date=T, today=T) == "cancelled"
+    assert subscription_status(False, 3, 7, end_date=date(2026, 11, 8), today=T) == "ended"
+    # the end date wins over the pause flag
+    assert subscription_status(True, 3, 7, end_date=date(2026, 11, 20), today=T) == "cancelled"
+
+
+def test_cancelled_subscriptions_leave_totals_and_timeline_at_once():
+    subs = [
+        sub("Netflix", 14.99, anchor=date(2026, 11, 22)),
+        sub("AppleTV", 9.99, anchor=date(2026, 11, 10), end_date=date(2026, 11, 30)),
+        sub("Old", 5.0, anchor=date(2026, 11, 12), end_date=date(2026, 11, 1)),
+        sub("Paused", 50.0, paused=True),
+    ]
+    r = build_summary(subs, T, 100.0, 30)
+    a = r["attributes"]
+    assert r["monthly"] == 14.99
+    assert a["active_count"] == 1 and a["paused_count"] == 1
+    assert [u["name"] for u in a["upcoming"]] == ["Netflix"]
+    assert a["expiring"] == []

@@ -13,6 +13,8 @@ from typing import Any
 from .const import (
     BILLING_CYCLE_MONTHS,
     STATUS_ACTIVE,
+    STATUS_CANCELLED,
+    STATUS_ENDED,
     STATUS_EXPIRED,
     STATUS_EXPIRING_SOON,
     STATUS_PAUSED,
@@ -60,7 +62,16 @@ def next_renewal(anchor: date | None, cycle: str | None, today: date) -> date | 
     return add_months(anchor, k * step)
 
 
-def subscription_status(paused: bool, days: int | None, threshold: int) -> str:
+def subscription_status(
+    paused: bool,
+    days: int | None,
+    threshold: int,
+    end_date: date | None = None,
+    today: date | None = None,
+) -> str:
+    """A cancellation (end date set) wins over the pause flag."""
+    if end_date is not None and today is not None:
+        return STATUS_CANCELLED if today <= end_date else STATUS_ENDED
     if paused:
         return STATUS_PAUSED
     if days is None:
@@ -81,11 +92,13 @@ def build_summary(
     """Summary of all subscriptions.
 
     Each item of `subs`: name, service, category, cost, currency, cycle,
-    anchor (date|None), paused (bool), threshold (int).
+    anchor (date|None), paused (bool), threshold (int), end_date (date|None, optional).
+    Cancelled subscriptions (end date set) leave totals, timeline and counts at once.
     Returns {"monthly": float, "attributes": dict}.
     """
-    active = [s for s in subs if not s["paused"]]
-    paused_count = len(subs) - len(active)
+    current = [s for s in subs if s.get("end_date") is None]
+    active = [s for s in current if not s["paused"]]
+    paused_count = len(current) - len(active)
 
     # No exchange-rate conversion: only the prevailing currency is summed.
     counts = Counter(s["currency"] for s in active)

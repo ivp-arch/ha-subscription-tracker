@@ -187,10 +187,12 @@ class SubscriptionTrackerCard extends LitElement {
     return ids
       .map((id) => this.hass.states[id])
       .filter(Boolean)
+      .filter((s) => s.attributes.status !== "ended")
       .filter((s) => this._config.show_paused || s.attributes.status !== "paused")
       .sort((a, b) => {
-        const pa = a.attributes.status === "paused" ? 1 : 0;
-        const pb = b.attributes.status === "paused" ? 1 : 0;
+        // Paused and cancelled subscriptions go last.
+        const pa = ["paused", "cancelled"].includes(a.attributes.status) ? 1 : 0;
+        const pb = ["paused", "cancelled"].includes(b.attributes.status) ? 1 : 0;
         if (pa !== pb) return pa - pb;
         return this._daysForSort(a) - this._daysForSort(b);
       });
@@ -532,6 +534,7 @@ class SubscriptionTrackerCard extends LitElement {
   }
 
   _rowMeta(a, paused, currency) {
+    if (a.status === "cancelled") return "Disdetto";
     if (paused) return "In pausa";
     if (a.shared_count > 1) return `1 di ${a.shared_count}`;
     if (a.billing_cycle !== "monthly") return `${this._money(a.monthly_cost, currency)}/mese`;
@@ -542,15 +545,18 @@ class SubscriptionTrackerCard extends LitElement {
     const a = s.attributes;
     const days = Number(s.state);
     const paused = a.status === "paused";
+    const cancelled = a.status === "cancelled";
+    // Not in the totals: muted row, no amount.
+    const inactive = paused || cancelled;
     const open = this._open === s.entity_id;
     const currency = a.currency || "EUR";
     const kind = paused ? "paused" : ICONS[a.category] ? a.category : "other";
-    const color = paused ? "var(--_muted)" : this._palette(a.service);
+    const color = inactive ? "var(--_muted)" : this._palette(a.service);
     const detailId = "stc-d-" + s.entity_id.replace(/\W/g, "_");
     const showPill = !paused && a.status === "expiring_soon";
 
     return html`
-      <div class="sub ${open ? "open" : ""} ${paused ? "paused" : ""}" style=${`--c:${color}`}>
+      <div class="sub ${open ? "open" : ""} ${inactive ? "paused" : ""}" style=${`--c:${color}`}>
         <button type="button" class="row" aria-expanded=${open ? "true" : "false"}
                 aria-controls=${detailId} @click=${() => this._toggle(s.entity_id)}>
           <span class="svc-icon">${a.custom_icon && !paused
@@ -564,13 +570,15 @@ class SubscriptionTrackerCard extends LitElement {
                 : ""}
             </span>
             <span class="row-sub">
-              ${paused
+              ${cancelled
+                ? `${a.plan ? a.plan + " · " : ""}disdetto · fino al ${this._shortDate(a.end_date)}`
+                : paused
                 ? `${a.plan ? a.plan + " · " : ""}in pausa`
                 : `${a.plan ? a.plan + " · " : ""}${this._cycleLabel(a.billing_cycle)} · ${this._shortDate(a.next_renewal)}`}
             </span>
           </span>
           <span class="row-right">
-            <span class="cost">${paused ? "—" : this._money(a.cost, currency)}</span>
+            <span class="cost">${inactive ? "—" : this._money(a.cost, currency)}</span>
             <span class="row-meta">${this._rowMeta(a, paused, currency)}</span>
           </span>
         </button>
@@ -583,12 +591,17 @@ class SubscriptionTrackerCard extends LitElement {
     const a = s.attributes;
     const currency = a.currency || "EUR";
     const paused = a.status === "paused";
+    const cancelled = a.status === "cancelled";
 
     const rows = [
       ["Ciclo", this._cycleLabel(a.billing_cycle)],
-      ["Prossimo rinnovo", paused ? "In pausa" : this._longDate(a.next_renewal)],
+      [
+        "Prossimo rinnovo",
+        cancelled ? "Nessuno, disdetto" : paused ? "In pausa" : this._longDate(a.next_renewal),
+      ],
       ["Profili condivisi", a.shared_count > 1 ? `${a.shared_count} persone` : "Solo io"],
     ];
+    if (cancelled) rows.splice(2, 0, ["Attivo fino al", this._longDate(a.end_date)]);
     if (a.subscribed_since) {
       const years = Math.floor(a.subscribed_days / 365);
       rows.push([

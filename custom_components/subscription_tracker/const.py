@@ -18,6 +18,7 @@ CONF_COST_IS_MY_SHARE = "cost_is_my_share"
 CONF_PAYMENT_NOTE = "payment_note"
 CONF_SUBSCRIBED_SINCE = "subscribed_since"
 CONF_PAUSED = "paused"
+CONF_END_DATE = "end_date"
 CONF_NOTES = "notes"
 CONF_EXPIRING_SOON_DAYS = "expiring_soon_days"
 
@@ -83,6 +84,8 @@ STATUS_ACTIVE = "active"
 STATUS_EXPIRING_SOON = "expiring_soon"
 STATUS_EXPIRED = "expired"
 STATUS_PAUSED = "paused"
+STATUS_CANCELLED = "cancelled"
+STATUS_ENDED = "ended"
 
 # --- Categories -----------------------------------------------------------
 CATEGORY_VIDEO = "video"
