@@ -181,6 +181,11 @@ class SubscriptionTrackerOptionsFlow(config_entries.OptionsFlow):
             # The switch is not stored: the end date alone marks a cancellation.
             user_input = dict(user_input)
             cancelled = user_input.pop(CONF_CANCELLED, False)
+            # Fields are not linked while editing: a date other than the saved one
+            # means a cancellation even if the switch was left off.
+            end_date = user_input.get(CONF_END_DATE)
+            if end_date and str(end_date) != str(self._config_entry.data.get(CONF_END_DATE)):
+                cancelled = True
             if not cancelled:
                 user_input.pop(CONF_END_DATE, None)
             if user_input[CONF_SERVICE] == CUSTOM_SERVICE_KEY and not user_input.get(CONF_CUSTOM_NAME):

@@ -288,6 +288,24 @@ async def test_options_flow_can_set_and_clear_end_date(hass):
     assert "end_date" not in a.data
 
 
+async def test_new_end_date_cancels_even_with_the_switch_off(hass):
+    a = _sub("netflix", "Netflix")
+    await _setup(hass, a)
+    base = {"service": "netflix", "cost": 10.0, "currency": "EUR", "billing_cycle": "monthly",
+            "renewal_date": _today().isoformat()}
+    first = (_today() + timedelta(days=5)).isoformat()
+    second = (_today() + timedelta(days=9)).isoformat()
+    for end in (first, second):  # a first date, then a changed one
+        r = await hass.config_entries.options.async_init(a.entry_id)
+        r = await hass.config_entries.options.async_configure(
+            r["flow_id"], {**base, "cancelled": False, "end_date": end}
+        )
+        assert r["type"] == FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+        at = hass.states.get("sensor.netflix").attributes
+        assert at["status"] == "cancelled" and at["end_date"] == end
+
+
 async def test_options_flow_requires_end_date_when_cancelled(hass):
     a = _sub("netflix", "Netflix")
     await _setup(hass, a)

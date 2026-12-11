@@ -40,7 +40,7 @@ If you delete the "Subscription summary" entry while subscriptions still exist, 
 
 **Automatic renewal.** The renewal date you enter is an anchor: the sensor computes the next renewal by itself by adding whole cycles, without writing anything to the configuration. To stop the count use "paused".
 
-**Cancellation.** When you cancel a subscription, open its options, turn on "Subscription cancelled" and set "Active until" to the last paid day. It leaves the totals and the timeline at once; the card shows it at the bottom as "cancelled · until …" and hides it after that day. The entry stays, with its price history, until you delete it; turn the switch off to undo.
+**Cancellation.** When you cancel a subscription, open its options, turn on "Subscription cancelled" and set "Active until" to the last paid day (a new date alone is enough). It leaves the totals and the timeline at once; the card shows it at the bottom as "cancelled · until …" and hides it after that day. The entry stays, with its price history, until you delete it; to undo, turn the switch off and leave the date as it is.
 
 ## Dashboard card
 

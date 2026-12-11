@@ -52,6 +52,10 @@
           "paused": "Abbonamento in pausa",
           "cancelled": "Abbonamento disdetto",
           "end_date": "Attivo fino al (ultimo giorno pagato)"
+        },
+        "data_description": {
+          "cancelled": "Per annullare una disdetta spegnilo lasciando la data com'è: al salvataggio la data viene tolta.",
+          "end_date": "Inserire una data nuova vale come disdetta anche con l'interruttore spento."
         }
       },
       "hub": {

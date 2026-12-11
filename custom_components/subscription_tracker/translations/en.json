@@ -52,6 +52,10 @@
           "paused": "Subscription paused",
           "cancelled": "Subscription cancelled",
           "end_date": "Active until (last paid day)"
+        },
+        "data_description": {
+          "cancelled": "To undo a cancellation, turn it off and leave the date as it is: the date is removed when you save.",
+          "end_date": "Entering a new date counts as a cancellation even with the switch off."
         }
       },
       "hub": {
