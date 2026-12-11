@@ -42,6 +42,10 @@ from .const import (
     CONF_PLAN,
     CONF_PRICE_HISTORY,
     CONF_RENEWAL_DATE,
+    CONF_SCHEDULED,
+    CONF_SCHEDULED_COST,
+    CONF_SCHEDULED_FROM,
+    CONF_SCHEDULED_PLAN,
     CONF_SERVICE,
     CONF_SHARED_COUNT,
     CONF_SUBSCRIBED_SINCE,
@@ -52,7 +56,9 @@ from .const import (
     HUB_TITLE,
     HUB_UNIQUE_ID,
     KNOWN_SERVICES,
+    SCHEDULED_KEYS,
 )
+from .calc import next_renewal, parse_date
 
 
 def _service_options() -> list[dict[str, str]]:
@@ -111,6 +117,29 @@ def _build_schema(defaults: dict[str, Any] | None = None, *, is_options: bool = 
         schema[
             vol.Optional(CONF_END_DATE, description={"suggested_value": d.get(CONF_END_DATE) or None})
         ] = DateSelector()
+        # Scheduled price change: same pattern (switch to undo, values not linked
+        # while editing). The date defaults to the next renewal.
+        renewal = next_renewal(
+            parse_date(d.get(CONF_RENEWAL_DATE)), d.get(CONF_BILLING_CYCLE), dt_util.now().date()
+        )
+        schema[
+            vol.Optional(CONF_SCHEDULED, default=d.get(CONF_SCHEDULED_COST) is not None)
+        ] = BooleanSelector()
+        schema[
+            vol.Optional(CONF_SCHEDULED_COST, description={"suggested_value": d.get(CONF_SCHEDULED_COST)})
+        ] = NumberSelector(NumberSelectorConfig(min=0, step=0.01, mode=NumberSelectorMode.BOX))
+        schema[
+            vol.Optional(
+                CONF_SCHEDULED_FROM,
+                description={
+                    "suggested_value": d.get(CONF_SCHEDULED_FROM)
+                    or (renewal.isoformat() if renewal else None)
+                },
+            )
+        ] = DateSelector()
+        schema[
+            vol.Optional(CONF_SCHEDULED_PLAN, description={"suggested_value": d.get(CONF_SCHEDULED_PLAN) or None})
+        ] = TextSelector()
 
     return vol.Schema(schema)
 
@@ -188,10 +217,18 @@ class SubscriptionTrackerOptionsFlow(config_entries.OptionsFlow):
                 cancelled = True
             if not cancelled:
                 user_input.pop(CONF_END_DATE, None)
+            scheduled = self._scheduled_change(user_input)
+            scheduled_from = parse_date(user_input.get(CONF_SCHEDULED_FROM))
             if user_input[CONF_SERVICE] == CUSTOM_SERVICE_KEY and not user_input.get(CONF_CUSTOM_NAME):
                 errors[CONF_CUSTOM_NAME] = "custom_name_required"
             elif cancelled and not user_input.get(CONF_END_DATE):
                 errors[CONF_END_DATE] = "end_date_required"
+            elif scheduled and user_input.get(CONF_SCHEDULED_COST) is None:
+                errors[CONF_SCHEDULED_COST] = "scheduled_cost_required"
+            elif scheduled and scheduled_from is None:
+                errors[CONF_SCHEDULED_FROM] = "scheduled_from_required"
+            elif scheduled and scheduled_from <= dt_util.now().date():
+                errors[CONF_SCHEDULED_FROM] = "scheduled_from_not_future"
             else:
                 history = list(self._config_entry.options.get(CONF_PRICE_HISTORY, []))
                 old_cost = float(self._config_entry.data.get(CONF_COST, 0))
@@ -231,6 +268,31 @@ class SubscriptionTrackerOptionsFlow(config_entries.OptionsFlow):
         return self.async_show_form(
             step_id="init", data_schema=_build_schema(current, is_options=True), errors=errors
         )
+
+
+    def _scheduled_change(self, user_input: dict[str, Any]) -> bool:
+        """Read the scheduled-change switch and keep only the values to store.
+
+        A new cost (different from the saved one) schedules a change even with the
+        switch off; with the switch off and no new cost the scheduled values go away.
+        The suggested date alone schedules nothing.
+        """
+        scheduled = user_input.pop(CONF_SCHEDULED, False)
+        new_cost = user_input.get(CONF_SCHEDULED_COST)
+        saved_cost = self._config_entry.data.get(CONF_SCHEDULED_COST)
+        if new_cost is not None and (
+            saved_cost is None or abs(float(new_cost) - float(saved_cost)) > 0.001
+        ):
+            scheduled = True
+        if not scheduled:
+            for key in SCHEDULED_KEYS:
+                user_input.pop(key, None)
+            return False
+        if new_cost is not None:
+            user_input[CONF_SCHEDULED_COST] = float(new_cost)
+        if not user_input.get(CONF_SCHEDULED_PLAN):
+            user_input.pop(CONF_SCHEDULED_PLAN, None)
+        return True
 
 
 class HubOptionsFlow(config_entries.OptionsFlow):

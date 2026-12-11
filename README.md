@@ -6,7 +6,7 @@ The user interface of the integration is currently in Italian and English.
 
 ## Data entered by the user
 
-Service name (with pre-mapped icon and color), plan/tier, cost per cycle, billing cycle, next renewal date, first subscription date, number of people sharing the account, category, payment method (text note), free notes, "paused" flag, cancellation date (options).
+Service name (with pre-mapped icon and color), plan/tier, cost per cycle, billing cycle, next renewal date, first subscription date, number of people sharing the account, category, payment method (text note), free notes, "paused" flag, cancellation date and scheduled price change (options).
 
 ## Automatically derived data
 
@@ -41,6 +41,8 @@ If you delete the "Subscription summary" entry while subscriptions still exist, 
 **Automatic renewal.** The renewal date you enter is an anchor: the sensor computes the next renewal by itself by adding whole cycles, without writing anything to the configuration. To stop the count use "paused".
 
 **Cancellation.** When you cancel a subscription, open its options, turn on "Subscription cancelled" and set "Active until" to the last paid day (a new date alone is enough). It leaves the totals and the timeline at once; the card shows it at the bottom as "cancelled · until …" and hides it after that day. The entry stays, with its price history, until you delete it; to undo, turn the switch off and leave the date as it is.
+
+**Scheduled price change.** When a price changes from a future date (a plan change at the next renewal, an announced increase), open the subscription's options and set "New cost per cycle", "Effective from" (the next renewal is suggested) and, if it changes, "New plan". Totals and budget keep the current price until that date; the timeline already shows the new price for the renewals from that date. On that date the new cost and plan become the current ones and the price history records the change on the right day. To undo, turn "Scheduled price change" off.
 
 ## Dashboard card
 

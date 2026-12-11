@@ -51,11 +51,18 @@
           "notes": "Notes",
           "paused": "Subscription paused",
           "cancelled": "Subscription cancelled",
-          "end_date": "Active until (last paid day)"
+          "end_date": "Active until (last paid day)",
+          "scheduled": "Scheduled price change",
+          "scheduled_cost": "New cost per cycle",
+          "scheduled_from": "Effective from",
+          "scheduled_plan": "New plan (optional)"
         },
         "data_description": {
           "cancelled": "To undo a cancellation, turn it off and leave the date as it is: the date is removed when you save.",
-          "end_date": "Entering a new date counts as a cancellation even with the switch off."
+          "end_date": "Entering a new date counts as a cancellation even with the switch off.",
+          "scheduled": "To undo a scheduled change, turn it off: it is removed when you save.",
+          "scheduled_cost": "Entering a new cost schedules the change even with the switch off. Monthly spend and budget change from the given date; in the timeline, renewals from that date already show the new price.",
+          "scheduled_from": "Suggested: the next renewal. On that date the new cost (and plan) become the current ones and the price history records the change."
         }
       },
       "hub": {
@@ -69,7 +76,10 @@
     "error": {
       "custom_name_required": "Enter a name if you select 'Other'",
       "duplicate_subscription": "A subscription with this service and plan already exists",
-      "end_date_required": "Enter the last paid day"
+      "end_date_required": "Enter the last paid day",
+      "scheduled_cost_required": "Enter the new cost",
+      "scheduled_from_required": "Enter the date the new price applies from",
+      "scheduled_from_not_future": "The date must be in the future: for a change from today, edit the cost directly"
     }
   },
   "services": {

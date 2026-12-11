@@ -51,11 +51,18 @@
           "notes": "Note",
           "paused": "Abbonamento in pausa",
           "cancelled": "Abbonamento disdetto",
-          "end_date": "Attivo fino al (ultimo giorno pagato)"
+          "end_date": "Attivo fino al (ultimo giorno pagato)",
+          "scheduled": "Cambio di prezzo programmato",
+          "scheduled_cost": "Nuovo costo per ciclo",
+          "scheduled_from": "In vigore dal",
+          "scheduled_plan": "Nuovo piano (opzionale)"
         },
         "data_description": {
           "cancelled": "Per annullare una disdetta spegnilo lasciando la data com'è: al salvataggio la data viene tolta.",
-          "end_date": "Inserire una data nuova vale come disdetta anche con l'interruttore spento."
+          "end_date": "Inserire una data nuova vale come disdetta anche con l'interruttore spento.",
+          "scheduled": "Per annullare un cambio programmato spegnilo: al salvataggio viene tolto.",
+          "scheduled_cost": "Inserire un nuovo costo programma il cambio anche con l'interruttore spento. Spesa mensile e budget cambiano dalla data indicata; in timeline i rinnovi da quella data hanno già il nuovo prezzo.",
+          "scheduled_from": "Proposta: il prossimo rinnovo. Alla data il nuovo costo (e il piano) diventano quelli attuali e lo storico prezzi registra il cambio."
         }
       },
       "hub": {
@@ -69,7 +76,10 @@
     "error": {
       "custom_name_required": "Inserisci un nome se selezioni 'Altro'",
       "duplicate_subscription": "Esiste già un abbonamento con questo servizio e questo piano",
-      "end_date_required": "Indica l'ultimo giorno pagato"
+      "end_date_required": "Indica l'ultimo giorno pagato",
+      "scheduled_cost_required": "Indica il nuovo costo",
+      "scheduled_from_required": "Indica da quando vale il nuovo prezzo",
+      "scheduled_from_not_future": "La data deve essere futura: per un cambio da oggi modifica direttamente il costo"
     }
   },
   "services": {

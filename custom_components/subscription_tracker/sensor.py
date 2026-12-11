@@ -41,6 +41,9 @@ from .const import (
     CONF_PLAN,
     CONF_PRICE_HISTORY,
     CONF_RENEWAL_DATE,
+    CONF_SCHEDULED_COST,
+    CONF_SCHEDULED_FROM,
+    CONF_SCHEDULED_PLAN,
     CONF_SERVICE,
     CONF_SHARED_COUNT,
     CONF_SUBSCRIBED_SINCE,
@@ -86,6 +89,15 @@ def _async_adopt_legacy_summary(hass: HomeAssistant, hub: ConfigEntry) -> None:
     reg_entry = registry.async_get(entity_id)
     if reg_entry is not None and reg_entry.config_entry_id != hub.entry_id:
         registry.async_update_entity(entity_id, config_entry_id=hub.entry_id)
+
+
+def _float_or_none(value: Any) -> float | None:
+    return None if value is None else float(value)
+
+
+def _iso_or_none(value: Any) -> str | None:
+    d = parse_date(value)
+    return d.isoformat() if d else None
 
 
 @callback
@@ -224,6 +236,9 @@ class SubscriptionSensor(SensorEntity):
             "status": self._status(),
             "paused": self._is_paused(),
             "end_date": end.isoformat() if end else None,
+            "scheduled_cost": _float_or_none(self._data.get(CONF_SCHEDULED_COST)),
+            "scheduled_from": _iso_or_none(self._data.get(CONF_SCHEDULED_FROM)),
+            "scheduled_plan": self._data.get(CONF_SCHEDULED_PLAN) or None,
             "notes": self._data.get(CONF_NOTES) or None,
             "price_history": history,
         }
@@ -336,6 +351,8 @@ class SubscriptionSummarySensor(SensorEntity):
                     "anchor": parse_date(data.get(CONF_RENEWAL_DATE)),
                     "paused": bool(data.get(CONF_PAUSED) or entry.options.get(CONF_PAUSED)),
                     "end_date": parse_date(data.get(CONF_END_DATE)),
+                    "scheduled_cost": _float_or_none(data.get(CONF_SCHEDULED_COST)),
+                    "scheduled_from": parse_date(data.get(CONF_SCHEDULED_FROM)),
                     "threshold": int(
                         data.get(CONF_EXPIRING_SOON_DAYS) or DEFAULT_EXPIRING_SOON_DAYS
                     ),

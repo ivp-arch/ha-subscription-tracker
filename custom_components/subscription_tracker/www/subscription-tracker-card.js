@@ -602,6 +602,12 @@ class SubscriptionTrackerCard extends LitElement {
       ["Profili condivisi", a.shared_count > 1 ? `${a.shared_count} persone` : "Solo io"],
     ];
     if (cancelled) rows.splice(2, 0, ["Attivo fino al", this._longDate(a.end_date)]);
+    if (!cancelled && a.scheduled_cost !== null && a.scheduled_cost !== undefined) {
+      rows.splice(2, 0, [
+        "Cambio di prezzo",
+        `${this._money(a.scheduled_cost, currency)} dal ${this._longDate(a.scheduled_from)}${a.scheduled_plan ? ` · ${a.scheduled_plan}` : ""}`,
+      ]);
+    }
     if (a.subscribed_since) {
       const years = Math.floor(a.subscribed_days / 365);
       rows.push([

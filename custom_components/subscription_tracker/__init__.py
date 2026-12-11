@@ -10,14 +10,21 @@ from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.event import async_track_point_in_time
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
+import homeassistant.util.dt as dt_util
+
+from .calc import apply_scheduled_change, parse_date
+from .config_flow import _title
 
 from .const import (
     ATTR_DATE,
     ATTR_PRICE,
     CONF_HUB,
     CONF_PRICE_HISTORY,
+    CONF_SCHEDULED_COST,
+    CONF_SCHEDULED_FROM,
     CONF_SERVICE,
     DOMAIN,
     HISTORY_STORE_KEY,
@@ -95,10 +102,56 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
+@callback
+def _async_apply_scheduled_change(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Make the scheduled price current, with the change dated on its scheduled day."""
+    data, history = apply_scheduled_change(
+        dict(entry.data), list(entry.options.get(CONF_PRICE_HISTORY, []))
+    )
+    title = _title(data)
+    unique_id = f"{data[CONF_SERVICE]}_{title}"
+    if any(
+        e.unique_id == unique_id and e.entry_id != entry.entry_id
+        for e in hass.config_entries.async_entries(DOMAIN)
+    ):
+        unique_id = entry.unique_id
+    hass.config_entries.async_update_entry(
+        entry,
+        title=title,
+        unique_id=unique_id,
+        data=data,
+        options={**entry.options, CONF_PRICE_HISTORY: history},
+    )
+
+
+@callback
+def _async_handle_scheduled_change(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Apply a due scheduled change now, or at the local midnight of its date.
+
+    Called before the update listener exists: applying it here needs no reload. The
+    timer, instead, fires with the listener in place, which reloads the entry.
+    """
+    when = parse_date(entry.data.get(CONF_SCHEDULED_FROM))
+    if when is None or entry.data.get(CONF_SCHEDULED_COST) is None:
+        return
+    if dt_util.now().date() >= when:
+        _async_apply_scheduled_change(hass, entry)
+        return
+
+    @callback
+    def _due(_now) -> None:
+        _async_apply_scheduled_change(hass, entry)
+
+    entry.async_on_unload(
+        async_track_point_in_time(hass, _due, dt_util.start_of_local_day(when))
+    )
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if not entry.data.get(CONF_HUB):
         # The hub may have been deleted while no subscription existed.
         _async_ensure_hub(hass)
+        _async_handle_scheduled_change(hass, entry)
     else:
         # One hub per installation: the card resource is kept in sync from here.
         await async_setup_card_resource(hass)

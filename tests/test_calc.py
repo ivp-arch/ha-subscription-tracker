@@ -135,3 +135,16 @@ def test_cancelled_subscriptions_leave_totals_and_timeline_at_once():
     assert a["active_count"] == 1 and a["paused_count"] == 1
     assert [u["name"] for u in a["upcoming"]] == ["Netflix"]
     assert a["expiring"] == []
+
+
+def test_upcoming_uses_the_scheduled_price_from_its_date():
+    netflix = sub("Netflix", 14.99, anchor=date(2026, 11, 22))
+    netflix.update(scheduled_cost=7.99, scheduled_from=date(2026, 11, 22))
+    spotify = sub("Spotify", 10.0, anchor=date(2026, 11, 12))  # renews before the increase
+    spotify.update(scheduled_cost=12.0, scheduled_from=date(2026, 11, 15))
+    r = build_summary([netflix, spotify], T, None, 30)
+    a = r["attributes"]
+    assert r["monthly"] == round(14.99 + 10.0, 2)  # totals keep the current price
+    assert {u["name"]: u["cost"] for u in a["upcoming"]} == {"Netflix": 7.99, "Spotify": 10.0}
+    assert a["upcoming_total"] == round(7.99 + 10.0, 2)
+    assert a["expiring"][0]["cost"] == 10.0 and a["expiring_soon_total"] == 10.0

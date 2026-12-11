@@ -12,6 +12,12 @@ from typing import Any
 
 from .const import (
     BILLING_CYCLE_MONTHS,
+    CONF_COST,
+    CONF_PLAN,
+    CONF_SCHEDULED_COST,
+    CONF_SCHEDULED_FROM,
+    CONF_SCHEDULED_PLAN,
+    SCHEDULED_KEYS,
     STATUS_ACTIVE,
     STATUS_CANCELLED,
     STATUS_ENDED,
@@ -62,6 +68,37 @@ def next_renewal(anchor: date | None, cycle: str | None, today: date) -> date | 
     return add_months(anchor, k * step)
 
 
+def renewal_cost(
+    cost: float,
+    renewal: date,
+    scheduled_cost: float | None = None,
+    scheduled_from: date | None = None,
+) -> float:
+    """What a renewal costs: the scheduled price applies to renewals from its date on."""
+    if scheduled_cost is not None and scheduled_from is not None and renewal >= scheduled_from:
+        return float(scheduled_cost)
+    return cost
+
+
+def apply_scheduled_change(
+    data: dict[str, Any], history: list[dict[str, Any]]
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Make the scheduled price (and plan, if set) the current one.
+
+    Returns the new data, without the scheduled keys, and the price history with the
+    change recorded on its scheduled date.
+    """
+    new = {k: v for k, v in data.items() if k not in SCHEDULED_KEYS}
+    new[CONF_COST] = float(data[CONF_SCHEDULED_COST])
+    if data.get(CONF_SCHEDULED_PLAN):
+        new[CONF_PLAN] = data[CONF_SCHEDULED_PLAN]
+    when = str(data[CONF_SCHEDULED_FROM])
+    changes = [h for h in history if h.get("date") != when]
+    changes.append({"date": when, "price": new[CONF_COST]})
+    changes.sort(key=lambda h: h["date"])
+    return new, changes
+
+
 def subscription_status(
     paused: bool,
     days: int | None,
@@ -92,7 +129,9 @@ def build_summary(
     """Summary of all subscriptions.
 
     Each item of `subs`: name, service, category, cost, currency, cycle,
-    anchor (date|None), paused (bool), threshold (int), end_date (date|None, optional).
+    anchor (date|None), paused (bool), threshold (int), end_date (date|None, optional),
+    scheduled_cost (float|None, optional), scheduled_from (date|None, optional).
+    Totals use the current cost; renewal items use the price of that renewal.
     Cancelled subscriptions (end date set) leave totals, timeline and counts at once.
     Returns {"monthly": float, "attributes": dict}.
     """
@@ -125,7 +164,9 @@ def build_summary(
             "display_name": s.get("display_name", s["name"]),
             "service": s["service"],
             "days": days,
-            "cost": s["cost"],
+            "cost": renewal_cost(
+                s["cost"], renewal, s.get("scheduled_cost"), s.get("scheduled_from")
+            ),
             "renewal": renewal.isoformat(),
         }
         if days <= s["threshold"]:

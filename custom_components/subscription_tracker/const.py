@@ -20,6 +20,13 @@ CONF_SUBSCRIBED_SINCE = "subscribed_since"
 CONF_PAUSED = "paused"
 CONF_END_DATE = "end_date"
 CONF_CANCELLED = "cancelled"
+# Scheduled price change (stored in entry.data until it is applied on its date).
+# CONF_SCHEDULED is only a form switch, never stored.
+CONF_SCHEDULED = "scheduled"
+CONF_SCHEDULED_COST = "scheduled_cost"
+CONF_SCHEDULED_FROM = "scheduled_from"
+CONF_SCHEDULED_PLAN = "scheduled_plan"
+SCHEDULED_KEYS = (CONF_SCHEDULED_COST, CONF_SCHEDULED_FROM, CONF_SCHEDULED_PLAN)
 CONF_NOTES = "notes"
 CONF_EXPIRING_SOON_DAYS = "expiring_soon_days"
 
