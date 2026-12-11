@@ -50,7 +50,8 @@
           "expiring_soon_days": "Days of notice for 'expiring soon'",
           "notes": "Notes",
           "paused": "Subscription paused",
-          "end_date": "Cancelled: active until (empty = not cancelled)"
+          "cancelled": "Subscription cancelled",
+          "end_date": "Active until (last paid day)"
         }
       },
       "hub": {
@@ -63,7 +64,8 @@
     },
     "error": {
       "custom_name_required": "Enter a name if you select 'Other'",
-      "duplicate_subscription": "A subscription with this service and plan already exists"
+      "duplicate_subscription": "A subscription with this service and plan already exists",
+      "end_date_required": "Enter the last paid day"
     }
   },
   "services": {

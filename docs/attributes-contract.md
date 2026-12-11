@@ -38,7 +38,7 @@ State: days until the next renewal (integer, never negative if the date is valid
 
 **Automatic renewal.** The date entered by the user is an anchor: `next_renewal` is the first date equal to or after today obtained by adding whole cycles to the anchor (it always starts from the anchor, so a monthly renewal on January 31 falls on February 28 and goes back to March 31). Nothing is written to the configuration. To stop the count use "paused".
 
-**Cancellation** (since 0.6.0). Setting `end_date` in the options marks the subscription as cancelled: it leaves totals, budget, `expiring`, `upcoming`, `active_count` and `paused_count` at once, `next_renewal` is `null` and the state is the number of days to `end_date` (`unknown` after it). From the day after `end_date` the status is `ended`; cards should hide ended subscriptions. The entry stays, with its price history, until the user deletes it. Clearing the date undoes the cancellation.
+**Cancellation** (since 0.6.0). Setting `end_date` in the options marks the subscription as cancelled: it leaves totals, budget, `expiring`, `upcoming`, `active_count` and `paused_count` at once, `next_renewal` is `null` and the state is the number of days to `end_date` (`unknown` after it). From the day after `end_date` the status is `ended`; cards should hide ended subscriptions. The entry stays, with its price history, until the user deletes it. Turning the cancellation switch off in the options removes the date and undoes it.
 
 ## Summary sensor (`sensor.subscriptions_total`)
 

@@ -31,6 +31,7 @@ from .const import (
     CONF_COST_IS_MY_SHARE,
     CONF_CURRENCY,
     CONF_CUSTOM_ICON,
+    CONF_CANCELLED,
     CONF_CUSTOM_NAME,
     CONF_END_DATE,
     CONF_EXPIRING_SOON_DAYS,
@@ -104,7 +105,9 @@ def _build_schema(defaults: dict[str, Any] | None = None, *, is_options: bool = 
 
     if is_options:
         schema[vol.Optional(CONF_PAUSED, default=d.get(CONF_PAUSED, False))] = BooleanSelector()
-        # Cancellation: last paid day; clearing the field undoes it.
+        # Cancellation: a switch plus the last paid day. The date selector cannot be
+        # cleared from the UI, so the switch is what turns the cancellation off.
+        schema[vol.Optional(CONF_CANCELLED, default=bool(d.get(CONF_END_DATE)))] = BooleanSelector()
         schema[
             vol.Optional(CONF_END_DATE, description={"suggested_value": d.get(CONF_END_DATE) or None})
         ] = DateSelector()
@@ -175,8 +178,15 @@ class SubscriptionTrackerOptionsFlow(config_entries.OptionsFlow):
         errors: dict[str, str] = {}
 
         if user_input is not None:
+            # The switch is not stored: the end date alone marks a cancellation.
+            user_input = dict(user_input)
+            cancelled = user_input.pop(CONF_CANCELLED, False)
+            if not cancelled:
+                user_input.pop(CONF_END_DATE, None)
             if user_input[CONF_SERVICE] == CUSTOM_SERVICE_KEY and not user_input.get(CONF_CUSTOM_NAME):
                 errors[CONF_CUSTOM_NAME] = "custom_name_required"
+            elif cancelled and not user_input.get(CONF_END_DATE):
+                errors[CONF_END_DATE] = "end_date_required"
             else:
                 history = list(self._config_entry.options.get(CONF_PRICE_HISTORY, []))
                 old_cost = float(self._config_entry.data.get(CONF_COST, 0))

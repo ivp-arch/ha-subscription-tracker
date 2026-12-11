@@ -263,16 +263,38 @@ async def test_options_flow_can_set_and_clear_end_date(hass):
             "renewal_date": _today().isoformat()}
     end = (_today() + timedelta(days=5)).isoformat()
     r = await hass.config_entries.options.async_init(a.entry_id)
-    r = await hass.config_entries.options.async_configure(r["flow_id"], {**base, "end_date": end})
+    r = await hass.config_entries.options.async_configure(
+        r["flow_id"], {**base, "cancelled": True, "end_date": end}
+    )
     assert r["type"] == FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     at = hass.states.get("sensor.netflix").attributes
     assert at["status"] == "cancelled" and at["end_date"] == end
     assert len(at["price_history"]) == 1  # the edit keeps the price history
+    assert "cancelled" not in a.data  # the end date alone marks the cancellation
 
+    # The date selector cannot be cleared from the UI: the form shows the switch on
+    # and sends the old date back; turning the switch off undoes the cancellation.
     r = await hass.config_entries.options.async_init(a.entry_id)
-    r = await hass.config_entries.options.async_configure(r["flow_id"], base)  # date cleared
+    defaults = {str(k): k.default() for k in r["data_schema"].schema if callable(k.default)}
+    assert defaults["cancelled"] is True
+    r = await hass.config_entries.options.async_configure(
+        r["flow_id"], {**base, "cancelled": False, "end_date": end}
+    )
     assert r["type"] == FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     at = hass.states.get("sensor.netflix").attributes
     assert at["status"] != "cancelled" and at["end_date"] is None
+    assert "end_date" not in a.data
+
+
+async def test_options_flow_requires_end_date_when_cancelled(hass):
+    a = _sub("netflix", "Netflix")
+    await _setup(hass, a)
+    base = {"service": "netflix", "cost": 10.0, "currency": "EUR", "billing_cycle": "monthly",
+            "renewal_date": _today().isoformat()}
+    r = await hass.config_entries.options.async_init(a.entry_id)
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {**base, "cancelled": True})
+    assert r["type"] == FlowResultType.FORM
+    assert r["errors"] == {"end_date": "end_date_required"}
+    assert "end_date" not in a.data

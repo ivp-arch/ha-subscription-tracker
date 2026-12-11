@@ -19,6 +19,7 @@ CONF_PAYMENT_NOTE = "payment_note"
 CONF_SUBSCRIBED_SINCE = "subscribed_since"
 CONF_PAUSED = "paused"
 CONF_END_DATE = "end_date"
+CONF_CANCELLED = "cancelled"
 CONF_NOTES = "notes"
 CONF_EXPIRING_SOON_DAYS = "expiring_soon_days"
 

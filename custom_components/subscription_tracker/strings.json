@@ -50,7 +50,8 @@
           "expiring_soon_days": "Giorni di preavviso per 'in scadenza'",
           "notes": "Note",
           "paused": "Abbonamento in pausa",
-          "end_date": "Disdetto: attivo fino al (vuoto = non disdetto)"
+          "cancelled": "Abbonamento disdetto",
+          "end_date": "Attivo fino al (ultimo giorno pagato)"
         }
       },
       "hub": {
@@ -63,7 +64,8 @@
     },
     "error": {
       "custom_name_required": "Inserisci un nome se selezioni 'Altro'",
-      "duplicate_subscription": "Esiste già un abbonamento con questo servizio e questo piano"
+      "duplicate_subscription": "Esiste già un abbonamento con questo servizio e questo piano",
+      "end_date_required": "Indica l'ultimo giorno pagato"
     }
   },
   "services": {
