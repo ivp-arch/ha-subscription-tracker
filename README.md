@@ -44,6 +44,8 @@ If you delete the "Subscription summary" entry while subscriptions still exist, 
 
 **Scheduled price change.** When a price changes from a future date (a plan change at the next renewal, an announced increase), open the subscription's options and set "New cost per cycle", "Effective from" (the next renewal is suggested) and, if it changes, "New plan". Totals and budget keep the current price until that date; the timeline already shows the new price for the renewals from that date. On that date the new cost and plan become the current ones and the price history records the change on the right day. To undo, turn "Scheduled price change" off.
 
+**Customer since.** Optional date shown in the card as the month you subscribed plus your seniority ("2 months", "3 years"). To remove it, turn "Track since when you are a customer" off in the options and leave the date as it is.
+
 ## Dashboard card
 
 The integration includes its own Lovelace card, `custom:subscription-tracker-card`: total recurring spend, change compared with the previous month, monthly budget, 30-day renewal timeline and the list of subscriptions. Tap a row to see the full detail with the price history.
@@ -134,6 +136,8 @@ data:
   price: 12.99
   date: "2021-03-01"
 ```
+
+The service adds an entry, or replaces the one with the same date; it does not change the current cost. Consecutive entries with the same price are shown as a single price, so correcting an entry never adds a fake change. Example, a promotional price: set the cost to the discounted price, add the discounted price on the subscription date with the service, and schedule the full price from the end of the promotion.
 
 ## Installation
 
