@@ -342,6 +342,10 @@ class SubscriptionTrackerCard extends LitElement {
     return years === 1 ? "1 anno" : `${years} anni`;
   }
 
+  _monthYear(iso) {
+    return this._date(iso).toLocaleDateString("it-IT", { month: "short", year: "2-digit" });
+  }
+
   _priceChart(stateObj) {
     const history = (stateObj.attributes.price_history || []).slice().sort((a, b) =>
       a.date < b.date ? -1 : 1
@@ -370,7 +374,7 @@ class SubscriptionTrackerCard extends LitElement {
     }
 
     const summary = history
-      .map((h) => `${this._date(h.date).getFullYear()}: ${this._amount(h.price)}`)
+      .map((h) => `${this._longDate(h.date)}: ${this._amount(h.price)}`)
       .join(", ");
 
     // Built with createElementNS: nested html templates inside an <svg>
@@ -400,7 +404,7 @@ class SubscriptionTrackerCard extends LitElement {
       const anchor = last ? "end" : i === 0 ? "start" : "middle";
       svg.append(
         el("text", { x: x(i), y: y(prices[i]) - 7, class: "chart-label", "text-anchor": anchor }, this._amount(h.price)),
-        el("text", { x: x(i), y: H - 3, class: "chart-axis", "text-anchor": anchor }, String(this._date(h.date).getFullYear()))
+        el("text", { x: x(i), y: H - 3, class: "chart-axis", "text-anchor": anchor }, this._monthYear(h.date))
       );
     });
     return svg;
