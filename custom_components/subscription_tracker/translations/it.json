@@ -43,6 +43,7 @@
           "currency": "Valuta",
           "billing_cycle": "Ciclo di fatturazione",
           "renewal_date": "Prossimo rinnovo",
+          "has_subscribed_since": "Indica da quando sei cliente",
           "subscribed_since": "Cliente dal (opzionale)",
           "shared_count": "Persone che condividono l'account",
           "cost_is_my_share": "Il costo inserito è la mia quota (pago chi intesta l'abbonamento)",
@@ -58,6 +59,8 @@
           "scheduled_plan": "Nuovo piano (opzionale)"
         },
         "data_description": {
+          "has_subscribed_since": "Per togliere la data spegnilo lasciandola com'è: al salvataggio viene tolta.",
+          "subscribed_since": "Inserire una data nuova la imposta anche con l'interruttore spento.",
           "cancelled": "Per annullare una disdetta spegnilo lasciando la data com'è: al salvataggio la data viene tolta.",
           "end_date": "Inserire una data nuova vale come disdetta anche con l'interruttore spento.",
           "scheduled": "Per annullare un cambio programmato spegnilo: al salvataggio viene tolto.",
@@ -79,7 +82,8 @@
       "end_date_required": "Indica l'ultimo giorno pagato",
       "scheduled_cost_required": "Indica il nuovo costo",
       "scheduled_from_required": "Indica da quando vale il nuovo prezzo",
-      "scheduled_from_not_future": "La data deve essere futura: per un cambio da oggi modifica direttamente il costo"
+      "scheduled_from_not_future": "La data deve essere futura: per un cambio da oggi modifica direttamente il costo",
+      "subscribed_since_required": "Inserisci la data \"Cliente dal\""
     }
   },
   "services": {

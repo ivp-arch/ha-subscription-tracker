@@ -17,6 +17,8 @@ CONF_SHARED_COUNT = "shared_count"
 CONF_COST_IS_MY_SHARE = "cost_is_my_share"
 CONF_PAYMENT_NOTE = "payment_note"
 CONF_SUBSCRIBED_SINCE = "subscribed_since"
+# Options form switch for "subscribed since", never stored (a date selector cannot be cleared).
+CONF_HAS_SUBSCRIBED_SINCE = "has_subscribed_since"
 CONF_PAUSED = "paused"
 CONF_END_DATE = "end_date"
 CONF_CANCELLED = "cancelled"

@@ -136,16 +136,56 @@ async def test_config_flow_without_subscribed_since(hass):
     assert hass.states.get("sensor.netflix") is not None
 
 
-async def test_options_flow_can_set_and_clear_subscribed_since(hass):
+def _base_options(**extra):
+    return {"service": "netflix", "cost": 10.0, "currency": "EUR", "billing_cycle": "monthly",
+            "renewal_date": _today().isoformat(), **extra}
+
+
+async def _submit_options(hass, entry, data):
+    r = await hass.config_entries.options.async_init(entry.entry_id)
+    r = await hass.config_entries.options.async_configure(r["flow_id"], data)
+    await hass.async_block_till_done()
+    return r
+
+
+async def test_options_flow_can_clear_subscribed_since(hass):
+    """As the UI sends it: the date field keeps its value, the switch is turned off."""
     a = _sub("netflix", "Netflix", subscribed_since="2021-03-01")
     await _setup(hass, a)
-    base = {"service": "netflix", "cost": 10.0, "currency": "EUR", "billing_cycle": "monthly",
-            "renewal_date": _today().isoformat()}
-    r = await hass.config_entries.options.async_init(a.entry_id)
-    r = await hass.config_entries.options.async_configure(r["flow_id"], base)  # without date
+    r = await _submit_options(hass, a, _base_options(
+        has_subscribed_since=False, subscribed_since="2021-03-01"))
     assert r["type"] == FlowResultType.CREATE_ENTRY
-    await hass.async_block_till_done()
-    assert "subscribed_since" not in hass.states.get("sensor.netflix").attributes
+    at = hass.states.get("sensor.netflix").attributes
+    assert "subscribed_since" not in at and "subscribed_months" not in at
+    assert "subscribed_since" not in a.data and "has_subscribed_since" not in a.data
+    # The rest of the entry survives the edit.
+    assert a.options["price_history"] == [{"date": _today().isoformat(), "price": 10.0}]
+
+
+async def test_options_flow_keeps_subscribed_since_with_the_switch_on(hass):
+    a = _sub("netflix", "Netflix", subscribed_since="2021-03-01")
+    await _setup(hass, a)
+    await _submit_options(hass, a, _base_options(
+        has_subscribed_since=True, subscribed_since="2021-03-01"))
+    assert a.data["subscribed_since"] == "2021-03-01"
+
+
+async def test_new_subscribed_since_is_set_even_with_the_switch_off(hass):
+    a = _sub("netflix", "Netflix")
+    await _setup(hass, a)
+    await _submit_options(hass, a, _base_options(
+        has_subscribed_since=False, subscribed_since="2026-10-28"))
+    assert a.data["subscribed_since"] == "2026-10-28"
+    assert hass.states.get("sensor.netflix").attributes["subscribed_since"] == "2026-10-28"
+
+
+async def test_subscribed_since_switch_on_without_a_date_is_an_error(hass):
+    a = _sub("netflix", "Netflix")
+    await _setup(hass, a)
+    r = await _submit_options(hass, a, _base_options(has_subscribed_since=True))
+    assert r["type"] == FlowResultType.FORM
+    assert r["errors"] == {"subscribed_since": "subscribed_since_required"}
+    assert "subscribed_since" not in a.data
 
 
 async def test_add_price_history_service(hass):

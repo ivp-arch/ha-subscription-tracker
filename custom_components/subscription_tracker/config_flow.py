@@ -34,6 +34,7 @@ from .const import (
     CONF_CANCELLED,
     CONF_CUSTOM_NAME,
     CONF_END_DATE,
+    CONF_HAS_SUBSCRIBED_SINCE,
     CONF_EXPIRING_SOON_DAYS,
     CONF_HUB,
     CONF_NOTES,
@@ -91,6 +92,12 @@ def _build_schema(defaults: dict[str, Any] | None = None, *, is_options: bool = 
         vol.Required(
             CONF_RENEWAL_DATE, default=d.get(CONF_RENEWAL_DATE, dt_util.now().date().isoformat())
         ): DateSelector(),
+        # Options only: the date selector cannot be cleared from the UI, so a switch does it.
+        **(
+            {vol.Optional(CONF_HAS_SUBSCRIBED_SINCE, default=bool(d.get(CONF_SUBSCRIBED_SINCE))): BooleanSelector()}
+            if is_options
+            else {}
+        ),
         # No "" default: DateSelector validates with cv.date and rejects the empty string.
         vol.Optional(
             CONF_SUBSCRIBED_SINCE,
@@ -217,12 +224,21 @@ class SubscriptionTrackerOptionsFlow(config_entries.OptionsFlow):
                 cancelled = True
             if not cancelled:
                 user_input.pop(CONF_END_DATE, None)
+            # "Subscribed since": same pattern, the switch is not stored.
+            has_since = user_input.pop(CONF_HAS_SUBSCRIBED_SINCE, False)
+            since = user_input.get(CONF_SUBSCRIBED_SINCE)
+            if since and str(since) != str(self._config_entry.data.get(CONF_SUBSCRIBED_SINCE)):
+                has_since = True
+            if not has_since:
+                user_input.pop(CONF_SUBSCRIBED_SINCE, None)
             scheduled = self._scheduled_change(user_input)
             scheduled_from = parse_date(user_input.get(CONF_SCHEDULED_FROM))
             if user_input[CONF_SERVICE] == CUSTOM_SERVICE_KEY and not user_input.get(CONF_CUSTOM_NAME):
                 errors[CONF_CUSTOM_NAME] = "custom_name_required"
             elif cancelled and not user_input.get(CONF_END_DATE):
                 errors[CONF_END_DATE] = "end_date_required"
+            elif has_since and not user_input.get(CONF_SUBSCRIBED_SINCE):
+                errors[CONF_SUBSCRIBED_SINCE] = "subscribed_since_required"
             elif scheduled and user_input.get(CONF_SCHEDULED_COST) is None:
                 errors[CONF_SCHEDULED_COST] = "scheduled_cost_required"
             elif scheduled and scheduled_from is None:

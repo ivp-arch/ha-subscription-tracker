@@ -43,6 +43,7 @@
           "currency": "Currency",
           "billing_cycle": "Billing cycle",
           "renewal_date": "Next renewal",
+          "has_subscribed_since": "Track since when you are a customer",
           "subscribed_since": "Subscribed since (optional)",
           "shared_count": "People sharing the account",
           "cost_is_my_share": "The cost I entered is my share (I pay whoever holds the subscription)",
@@ -58,6 +59,8 @@
           "scheduled_plan": "New plan (optional)"
         },
         "data_description": {
+          "has_subscribed_since": "To remove the date, turn it off and leave the date as it is: it is removed when you save.",
+          "subscribed_since": "Entering a new date sets it even with the switch off.",
           "cancelled": "To undo a cancellation, turn it off and leave the date as it is: the date is removed when you save.",
           "end_date": "Entering a new date counts as a cancellation even with the switch off.",
           "scheduled": "To undo a scheduled change, turn it off: it is removed when you save.",
@@ -79,7 +82,8 @@
       "end_date_required": "Enter the last paid day",
       "scheduled_cost_required": "Enter the new cost",
       "scheduled_from_required": "Enter the date the new price applies from",
-      "scheduled_from_not_future": "The date must be in the future: for a change from today, edit the cost directly"
+      "scheduled_from_not_future": "The date must be in the future: for a change from today, edit the cost directly",
+      "subscribed_since_required": "Enter the \"Subscribed since\" date"
     }
   },
   "services": {
