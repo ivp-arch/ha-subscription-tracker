@@ -17,6 +17,7 @@ import homeassistant.util.dt as dt_util
 
 from .calc import (
     build_summary,
+    compact_price_history,
     history_comparison,
     monthly_cost,
     next_renewal,
@@ -195,9 +196,7 @@ class SubscriptionSensor(SensorEntity):
         )
 
     def _price_history(self) -> list[dict]:
-        return sorted(
-            self._options.get(CONF_PRICE_HISTORY, []), key=lambda h: h.get("date", "")
-        )
+        return compact_price_history(self._options.get(CONF_PRICE_HISTORY, []))
 
     @property
     def native_value(self) -> int | None:

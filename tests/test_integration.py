@@ -316,3 +316,36 @@ async def test_options_flow_requires_end_date_when_cancelled(hass):
     assert r["type"] == FlowResultType.FORM
     assert r["errors"] == {"end_date": "end_date_required"}
     assert "end_date" not in a.data
+
+
+async def test_repeated_prices_are_not_counted_as_changes(hass):
+    """Paramount+ case: three entries at the same price are one price, no change."""
+    a = _sub("paramount_plus", "Paramount+", cost=2.0)
+    a.add_to_hass(hass)
+    hass.config_entries.async_update_entry(a, options={"price_history": [
+        {"date": "2026-10-28", "price": 2.0},
+        {"date": "2026-11-12", "price": 2.0},
+        {"date": "2026-12-16", "price": 2.0},
+    ]})
+    await _setup(hass, a)
+    at = hass.states.get("sensor.paramount").attributes
+    assert at["price_history"] == [{"date": "2026-10-28", "price": 2.0}]
+    for key in ("price_change_total", "price_change_pct", "price_changes_count"):
+        assert key not in at
+    # Stored data is left as it is.
+    assert len(a.options["price_history"]) == 3
+
+
+async def test_price_changes_count_skips_repeated_entries(hass):
+    a = _sub("paramount_plus", "Paramount+", cost=2.0)
+    a.add_to_hass(hass)
+    hass.config_entries.async_update_entry(a, options={"price_history": [
+        {"date": "2026-10-28", "price": 7.99},
+        {"date": "2026-11-12", "price": 2.0},
+        {"date": "2026-12-16", "price": 2.0},
+    ]})
+    await _setup(hass, a)
+    at = hass.states.get("sensor.paramount").attributes
+    assert at["price_changes_count"] == 1
+    assert at["price_change_total"] == -5.99
+    assert [h["date"] for h in at["price_history"]] == ["2026-10-28", "2026-11-12"]

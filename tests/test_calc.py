@@ -148,3 +148,32 @@ def test_upcoming_uses_the_scheduled_price_from_its_date():
     assert {u["name"]: u["cost"] for u in a["upcoming"]} == {"Netflix": 7.99, "Spotify": 10.0}
     assert a["upcoming_total"] == round(7.99 + 10.0, 2)
     assert a["expiring"][0]["cost"] == 10.0 and a["expiring_soon_total"] == 10.0
+
+
+def test_compact_price_history_keeps_only_real_changes():
+    from custom_components.subscription_tracker.calc import compact_price_history
+
+    assert compact_price_history([]) == []
+    one = [{"date": "2026-10-28", "price": 2}]
+    assert compact_price_history(one) == one
+    # Unsorted input, int/str/float prices, the earliest entry of a run is kept.
+    raw = [
+        {"date": "2026-12-16", "price": "2.00"},
+        {"date": "2026-10-28", "price": 2},
+        {"date": "2026-11-12", "price": 2.0004},
+    ]
+    assert compact_price_history(raw) == [{"date": "2026-10-28", "price": 2}]
+    # A -> B -> A is two changes; equal neighbours collapse.
+    aba = [
+        {"date": "2026-01-01", "price": 7.99},
+        {"date": "2026-02-01", "price": 2.0},
+        {"date": "2026-03-01", "price": 2.0},
+        {"date": "2026-04-01", "price": 7.99},
+    ]
+    assert [h["date"] for h in compact_price_history(aba)] == [
+        "2026-01-01", "2026-02-01", "2026-04-01"
+    ]
+    # An entry without a usable price is dropped, not a crash.
+    assert compact_price_history([{"date": "2026-01-01"}, {"date": "2026-02-01", "price": 1}]) == [
+        {"date": "2026-02-01", "price": 1}
+    ]

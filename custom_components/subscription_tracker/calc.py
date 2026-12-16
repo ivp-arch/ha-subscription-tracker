@@ -68,6 +68,25 @@ def next_renewal(anchor: date | None, cycle: str | None, today: date) -> date | 
     return add_months(anchor, k * step)
 
 
+def compact_price_history(history: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Price history sorted by date, keeping only the entries where the price changes.
+
+    Consecutive entries with the same price (within 0.001) collapse into the earliest
+    one; entries without a usable price are dropped. The stored history is not changed.
+    """
+    result: list[dict[str, Any]] = []
+    last: float | None = None
+    for entry in sorted(history, key=lambda h: str(h.get("date", ""))):
+        try:
+            price = float(entry["price"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if last is None or abs(price - last) > 0.001:
+            result.append(entry)
+            last = price
+    return result
+
+
 def renewal_cost(
     cost: float,
     renewal: date,
