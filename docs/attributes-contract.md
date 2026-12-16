@@ -37,6 +37,7 @@ State: days until the next renewal (integer, never negative if the date is valid
 | `notes` | str \| null | Free text: do not enter personal data, it ends up in the recorder |
 | `price_history` | list | `[{date, price}]` sorted by date, one entry per real price change: consecutive entries with the same price are merged into the earliest one (since 0.7.1; the stored history is not changed) |
 | `subscribed_since`, `subscribed_days` | str (ISO), int | Only if "Customer since" is set |
+| `subscribed_months` | int | Whole months since `subscribed_since` (same day clamping as renewals: January 31 + 1 month = February 28); only if "Customer since" is set (since 0.7.1) |
 | `price_change_total`, `price_change_pct`, `price_changes_count` | float, float, int | Only with at least 2 `price_history` entries. `price_changes_count` is the number of real price changes (since 0.7.1; before, repeated prices were counted too) |
 
 **Automatic renewal.** The date entered by the user is an anchor: `next_renewal` is the first date equal to or after today obtained by adding whole cycles to the anchor (it always starts from the anchor, so a monthly renewal on January 31 falls on February 28 and goes back to March 31). Nothing is written to the configuration. To stop the count use "paused".

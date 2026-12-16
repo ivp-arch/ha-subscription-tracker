@@ -177,3 +177,18 @@ def test_compact_price_history_keeps_only_real_changes():
     assert compact_price_history([{"date": "2026-01-01"}, {"date": "2026-02-01", "price": 1}]) == [
         {"date": "2026-02-01", "price": 1}
     ]
+
+
+def test_whole_months_between_follows_the_renewal_month_arithmetic():
+    from custom_components.subscription_tracker.calc import whole_months_between
+
+    assert whole_months_between(date(2026, 10, 28), date(2026, 10, 28)) == 0
+    assert whole_months_between(date(2026, 10, 28), date(2026, 11, 27)) == 0
+    assert whole_months_between(date(2026, 10, 28), date(2026, 11, 28)) == 1
+    assert whole_months_between(date(2026, 10, 28), date(2026, 12, 16)) == 1
+    # Same clamping as add_months: Jan 31 + 1 month is Feb 28.
+    assert whole_months_between(date(2027, 1, 31), date(2027, 2, 27)) == 0
+    assert whole_months_between(date(2027, 1, 31), date(2027, 2, 28)) == 1
+    assert whole_months_between(date(2021, 3, 1), date(2026, 12, 16)) == 69
+    # A start in the future is not negative seniority.
+    assert whole_months_between(date(2027, 1, 1), date(2026, 12, 16)) == 0

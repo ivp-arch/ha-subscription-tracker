@@ -349,3 +349,12 @@ async def test_price_changes_count_skips_repeated_entries(hass):
     assert at["price_changes_count"] == 1
     assert at["price_change_total"] == -5.99
     assert [h["date"] for h in at["price_history"]] == ["2026-10-28", "2026-11-12"]
+
+
+async def test_subscribed_months_attribute(hass, freezer):
+    freezer.move_to("2026-12-16 12:00:00+01:00")
+    a = _sub("paramount_plus", "Paramount+", cost=2.0, subscribed_since="2026-10-28")
+    await _setup(hass, a)
+    at = hass.states.get("sensor.paramount").attributes
+    assert at["subscribed_months"] == 1
+    assert at["subscribed_days"] == 49

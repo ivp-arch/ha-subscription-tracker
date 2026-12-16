@@ -24,6 +24,7 @@ from .calc import (
     parse_date,
     subscription_status,
     update_monthly_history,
+    whole_months_between,
 )
 from .const import (
     CONF_BILLING_CYCLE,
@@ -248,6 +249,7 @@ class SubscriptionSensor(SensorEntity):
         if since:
             attrs["subscribed_since"] = since.isoformat()
             attrs["subscribed_days"] = (dt_util.now().date() - since).days
+            attrs["subscribed_months"] = whole_months_between(since, dt_util.now().date())
 
         if len(history) >= 2:
             first = float(history[0].get("price", cost))

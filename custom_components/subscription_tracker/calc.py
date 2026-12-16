@@ -50,6 +50,16 @@ def add_months(d: date, months: int) -> date:
     return date(year, month, min(d.day, calendar.monthrange(year, month)[1]))
 
 
+def whole_months_between(start: date, end: date) -> int:
+    """Whole months from start to end, with the same day clamping as add_months."""
+    if end <= start:
+        return 0
+    months = (end.year - start.year) * 12 + (end.month - start.month)
+    while months > 0 and add_months(start, months) > end:
+        months -= 1
+    return months
+
+
 def next_renewal(anchor: date | None, cycle: str | None, today: date) -> date | None:
     """Next renewal >= today, advancing from the anchor date by whole cycles.
 

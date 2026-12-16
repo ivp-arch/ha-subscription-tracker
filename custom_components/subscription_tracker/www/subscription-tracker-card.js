@@ -334,6 +334,14 @@ class SubscriptionTrackerCard extends LitElement {
 
   /* ---------- price history ---------- */
 
+  _seniority(months) {
+    if (typeof months !== "number") return "";
+    if (months < 1) return "da meno di un mese";
+    if (months < 12) return months === 1 ? "1 mese" : `${months} mesi`;
+    const years = Math.floor(months / 12);
+    return years === 1 ? "1 anno" : `${years} anni`;
+  }
+
   _priceChart(stateObj) {
     const history = (stateObj.attributes.price_history || []).slice().sort((a, b) =>
       a.date < b.date ? -1 : 1
@@ -609,11 +617,9 @@ class SubscriptionTrackerCard extends LitElement {
       ]);
     }
     if (a.subscribed_since) {
-      const years = Math.floor(a.subscribed_days / 365);
-      rows.push([
-        "Cliente dal",
-        `${this._date(a.subscribed_since).toLocaleDateString("it-IT", { month: "long", year: "numeric" })} · ${years} ${years === 1 ? "anno" : "anni"}`,
-      ]);
+      const since = this._date(a.subscribed_since).toLocaleDateString("it-IT", { month: "long", year: "numeric" });
+      const seniority = this._seniority(a.subscribed_months);
+      rows.push(["Cliente dal", seniority ? `${since} · ${seniority}` : since]);
     }
     if (a.notes) rows.push(["Note", a.notes]);
 
